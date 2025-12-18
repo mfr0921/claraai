@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CLARA — Calm, practical Alzheimer’s caregiving support</title>
+  <meta name="description" content="CLARA is an LLM companion that helps caregivers de-escalate hard moments, log observations, and prep doctor-ready summaries — with a minimal, calming experience." />
+  <style>
+    :root{
+      --bg:#ffffff;
+      --text:#0b0b0f;
+      --muted: rgba(11,11,15,.62);
+      --hairline: rgba(11,11,15,.10);
+      --card: rgba(255,255,255,.70);
+      --shadow: 0 18px 50px rgba(11,11,15,.08);
+      --shadow2: 0 10px 30px rgba(11,11,15,.10);
+      --aqua:#7fe8de;
+      --blue:#7aa8ff;
+      --purple:#8b5cf6;
+      --grad: linear-gradient(90deg, var(--aqua), var(--purple));
+      --grad2: radial-gradient(1200px 600px at 50% -10%, rgba(127,232,222,.35), transparent 60%),
+               radial-gradient(1000px 520px at 90% 10%, rgba(139,92,246,.22), transparent 55%),
+               radial-gradient(900px 500px at 10% 20%, rgba(122,168,255,.18), transparent 55%);
+      --radius: 24px;
+      --max: 1120px;
+    }
+
+    *{ box-sizing: border-box; }
+    html{ scroll-behavior: smooth; }
+    body{
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display","SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      letter-spacing: -0.01em;
+    }
+
+    /* Top chrome */
+    .topbar{
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(255,255,255,.68);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .nav{
+      max-width: var(--max);
+      margin: 0 auto;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 18px;
+      gap: 14px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      min-width: 180px;
+    }
+    .brand img{
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+    .brand strong{
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      opacity:.9;
+    }
+    .links{
+      display:flex;
+      gap: 18px;
+      align-items:center;
+      justify-content:center;
+      flex: 1;
+    }
+    .links a{
+      color: rgba(11,11,15,.72);
+      text-decoration:none;
+      font-size: 13px;
+      padding: 8px 8px;
+      border-radius: 999px;
+      transition: background .18s ease, color .18s ease;
+    }
+    .links a:hover{
+      background: rgba(11,11,15,.06);
+      color: rgba(11,11,15,.92);
+    }
+    .nav-cta{
+      display:flex;
+      justify-content:flex-end;
+      min-width: 180px;
+    }
+
+    /* Buttons */
+    .btn{
+      border: 1px solid var(--hairline);
+      background: rgba(255,255,255,.65);
+      color: rgba(11,11,15,.92);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      text-decoration:none;
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      transition: transform .12s ease, box-shadow .12s ease, background .18s ease;
+      white-space: nowrap;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: var(--shadow2); }
+    .btn.primary{
+      border: none;
+      background: var(--text);
+      color: white;
+      box-shadow: 0 10px 24px rgba(11,11,15,.16);
+    }
+    .btn.primary:hover{ transform: translateY(-1px); }
+    .btn.ghost{
+      background: transparent;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: rgba(255,255,255,.55);
+      color: rgba(11,11,15,.76);
+    }
+    .dot{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--grad);
+    }
+
+    /* Layout */
+    .wrap{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+    .hero{
+      position: relative;
+      overflow: hidden;
+      padding: 64px 0 20px;
+      background: var(--grad2);
+      border-bottom: 1px solid rgba(11,11,15,.06);
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap: 28px;
+      align-items:center;
+      padding: 34px 0 34px;
+    }
+
+    h1{
+      margin: 14px 0 8px;
+      font-size: clamp(42px, 5vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+    .gradtext{
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subhead{
+      margin: 0 0 18px;
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 48ch;
+    }
+    .cta-row{
+      display:flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items:center;
+      margin-top: 16px;
+    }
+    .fineprint{
+      margin-top: 14px;
+      color: rgba(11,11,15,.55);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .hero-card{
+      border-radius: var(--radius);
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.70);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .hero-card .top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(11,11,15,.08);
+    }
+    .kbd{
+      font-size: 12px;
+      color: rgba(11,11,15,.62);
+    }
+    .hero-card .body{
+      padding: 16px;
+    }
+    .chat{
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+    }
+    .msg{
+      max-width: 92%;
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(11,11,15,.08);
+      background: rgba(255,255,255,.82);
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(11,11,15,.78);
+    }
+    .msg.user{
+      margin-left:auto;
+      background: rgba(11,11,15,.92);
+      color: rgba(255,255,255,.92);
+      border-color: rgba(11,11,15,.20);
+    }
+    .msg .label{
+      font-size: 11px;
+      opacity: .7;
+      margin-bottom: 6px;
+      letter-spacing: .02em;
+    }
+    .steps{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 18px 0 8px;
+    }
+    .step{
+      border-radius: 18px;
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.70);
+      padding: 14px 14px;
+    }
+    .step b{
+      display:block;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .step p{
+      margin:0;
+      color: rgba(11,11,15,.62);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    /* Sections */
+    section{
+      padding: 56px 0;
+    }
+    .section-title{
+      font-size: 36px;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+    }
+    .section-sub{
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 70ch;
+    }
+
+    .feature-grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card{
+      grid-column: span 6;
+      border-radius: var(--radius);
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.72);
+      box-shadow: var(--shadow);
+      padding: 20px 20px;
+      position: relative;
+      overflow:hidden;
+    }
+    .card.small{ grid-column: span 4; }
+    .card h3{
+      margin: 2px 0 8px;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .card p{
+      margin: 0;
+      color: rgba(11,11,15,.64);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .card .tag{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.60);
+      color: rgba(11,11,15,.70);
+      margin-bottom: 10px;
+    }
+    .glow{
+      position:absolute;
+      inset: -120px -140px auto auto;
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle at 30% 30%, rgba(127,232,222,.40), transparent 60%),
+                  radial-gradient(circle at 70% 60%, rgba(139,92,246,.26), transparent 62%);
+      filter: blur(2px);
+      transform: rotate(6deg);
+      pointer-events:none;
+    }
+
+    /* Dr Summary mock */
+    .summary{
+      border-radius: var(--radius);
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.72);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .summary .bar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(11,11,15,.08);
+    }
+    .summary .bar b{ font-size: 13px; letter-spacing:.02em; }
+    pre{
+      margin:0;
+      padding: 16px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: rgba(11,11,15,.80);
+    }
+
+    /* FAQ */
+    .faq{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    details{
+      border-radius: 18px;
+      border: 1px solid rgba(11,11,15,.10);
+      background: rgba(255,255,255,.72);
+      padding: 14px 16px;
+    }
+    summary{
+      cursor:pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: rgba(11,11,15,.88);
+      list-style:none;
+    }
+    summary::-webkit-details-marker{ display:none; }
+    details p{
+      margin: 10px 0 0;
+      color: rgba(11,11,15,.64);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+
+    /* Video */
+    .video-card{
+      border: 1px solid rgba(11,11,15,.10);
+      border-radius: 26px;
+      overflow: hidden;
+      background: rgba(255,255,255,.70);
+      box-shadow: 0 18px 46px rgba(11,11,15,.10);
+    }
+    .video-card video{
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Footer */
+    footer{
+      border-top: 1px solid rgba(11,11,15,.08);
+      padding: 30px 0 44px;
+      color: rgba(11,11,15,.56);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .footer-grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 18px;
+      align-items:start;
+    }
+    .footer-links{
+      display:flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content:flex-end;
+    }
+    .footer-links a{
+      color: rgba(11,11,15,.56);
+      text-decoration:none;
+    }
+    .footer-links a:hover{ color: rgba(11,11,15,.82); }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .hero-grid{ grid-template-columns: 1fr; }
+      .nav-cta{ min-width: auto; }
+      .brand{ min-width: auto; }
+      .links{ display:none; }
+      .steps{ grid-template-columns: 1fr; }
+      .card{ grid-column: span 12; }
+      .card.small{ grid-column: span 12; }
+      .faq{ grid-template-columns: 1fr; }
+      .footer-grid{ grid-template-columns: 1fr; }
+      .footer-links{ justify-content:flex-start; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="nav">
+      <div class="brand">
+        <img src="clara-logo.png" alt="CLARA logo" />
+        <strong>CLARA</strong>
+      </div>
+
+      <div class="links" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#summary">Dr Summary</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+      </div>
+
+      <div class="nav-cta">
+        <a class="btn primary" href="#cta">Get early access</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <span class="pill"><span class="dot"></span> An LLM companion for Alzheimer’s caregiving</span>
+          <h1>Calm guidance, exactly when <span class="gradtext">it matters.</span></h1>
+          <p class="subhead">
+            CLARA helps caregivers handle hard moments with dementia-friendly scripts, quick next steps, and doctor-ready summaries —
+            all in a minimal, steady experience.
+          </p>
+          <div class="cta-row">
+            <a class="btn primary" href="#cta">Get early access</a>
+            <a class="btn" href="#how">See how it works</a>
+          </div>
+          <p class="fineprint">
+            Designed for real life: fast, interruptible answers; optional logging; and a “Dr Summary” you can paste into the portal.
+          </p>
+
+          <div class="steps" aria-label="Three quick pillars">
+            <div class="step">
+              <b>In-the-moment scripts</b>
+              <p>“Do / Say / Avoid” guidance that lowers conflict without arguing reality.</p>
+            </div>
+            <div class="step">
+              <b>Quick observation log</b>
+              <p>Capture what happened in 10 seconds — time, trigger, what helped.</p>
+            </div>
+            <div class="step">
+              <b>Doctor-ready summary</b>
+              <p>Turn patterns into a concise, clinician-friendly Dr Summary on demand.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero demo card -->
+        <div class="hero-card" aria-label="CLARA demo">
+          <div class="top">
+            <span class="kbd">Example conversation</span>
+            <span class="kbd">Crisis Mode</span>
+          </div>
+          <div class="body">
+            <div class="chat">
+              <div class="msg user">
+                <div class="label">Eleanor</div>
+                She keeps saying I stole her purse. Help.
+              </div>
+              <div class="msg">
+                <div class="label">Clara</div>
+                <b>DO (now):</b> lower your voice, stand side‑by‑side, offer to look together.<br/>
+                <b>SAY:</b> “That’s upsetting. I’m here. Let’s look together so you feel safe.”<br/>
+                <b>AVOID:</b> “You’re wrong.”<br/><br/>
+                Want me to save this as an observation for your next appointment?
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Video -->
+  <section id="demo">
+    <div class="wrap">
+      <h2 class="section-title">See CLARA in action.</h2>
+      <p class="section-sub">
+        A quick look at how CLARA responds in Crisis Mode — with “Do / Say / Avoid” scripts, optional logging, and doctor-ready summaries.
+      </p>
+
+      <div class="video-card" aria-label="CLARA product video">
+        <video controls playsinline muted preload="metadata">
+          <source src="clara-demo.mp4" type="video/mp4" />
+          <source src="clara-demo.mov" type="video/quicktime" />
+          Sorry — your browser doesn’t support embedded videos.
+        </video>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="wrap">
+      <h2 class="section-title">A simple loop: help now, learn later.</h2>
+      <p class="section-sub">
+        CLARA stays minimal on purpose. The first screen gives you what to do and what to say. If you want, CLARA can log what happened
+        and turn it into a clear picture for your next doctor visit.
+      </p>
+
+      <div class="feature-grid">
+        <div class="card">
+          <span class="tag"><span class="dot"></span> Step 1</span>
+          <h3>Ask in plain language.</h3>
+          <p>Short, messy messages are fine. CLARA responds calmly — with a 3‑step plan and exact scripts that avoid power struggles.</p>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+        <div class="card">
+          <span class="tag"><span class="dot"></span> Step 2</span>
+          <h3>Optionally save an observation.</h3>
+          <p>One tap to capture time of day, trigger, severity, and what helped — so you’re not relying on memory later.</p>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+        <div class="card">
+          <span class="tag"><span class="dot"></span> Step 3</span>
+          <h3>Generate a Dr Summary.</h3>
+          <p>Before appointments, CLARA turns observations into a concise, clinician‑friendly summary with the right details.</p>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" style="background: rgba(11,11,15,.02);">
+    <div class="wrap">
+      <h2 class="section-title">Minimal on the surface. Powerful underneath.</h2>
+      <p class="section-sub">
+        Built for Alzheimer’s caregiving moments: agitation, repetition, refusals, sundowning, wandering — and the constant “what do I say?”
+      </p>
+
+      <div class="feature-grid">
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Scripts</span>
+          <h3>Connect, don’t correct.</h3>
+          <p>Emotion‑first phrases that reduce distress — without debating facts.</p>
+        </div>
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Structure</span>
+          <h3>Do / Say / Avoid.</h3>
+          <p>Fast guidance Eleanor can use in under 30 seconds.</p>
+        </div>
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Patterns</span>
+          <h3>Spot the “why.”</h3>
+          <p>Unmet‑need prompts: pain, toileting, hunger, overstimulation, fatigue.</p>
+        </div>
+
+        <div class="card">
+          <span class="tag"><span class="dot"></span> Elevmi‑style logging</span>
+          <h3>Observations that actually help.</h3>
+          <p>CLARA can capture what happened, what came before, what worked, and what to ask the clinician — without turning your life into paperwork.</p>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+
+        <div class="card">
+          <span class="tag"><span class="dot"></span> Tiny lessons</span>
+          <h3>One‑minute coaching cards.</h3>
+          <p>When you want the “why,” CLARA teaches a single skill at a time: validation, redirection, choice‑based prompting, and safer re‑tries.</p>
+          <span class="glow" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dr Summary -->
+  <section id="summary">
+    <div class="wrap">
+      <h2 class="section-title">A Dr Summary you can paste in seconds.</h2>
+      <p class="section-sub">
+        Not too long. Not too vague. Just the right details: patterns, triggers, what helped, and the questions you want answered.
+      </p>
+
+      <div class="summary" role="region" aria-label="Doctor summary example">
+        <div class="bar">
+          <b>Dr Summary — Betty (82, mid-stage AD)</b>
+          <span class="kbd">Last 14 days</span>
+        </div>
+        <pre>
+Top changes:
+• Increased evening agitation (most days ~6–8pm)
+• 3 medication refusals (resolved with applesauce + 10-min retry)
+• 2 exit-seeking attempts at front door (redirected with “coat → water → sit” ritual)
+
+Notable episodes:
+• 11/08 ~7:10pm — “stolen purse” accusation; trigger: TV noise + fatigue; duration: 12 min; helped: validation + joint search.
+• 11/11 ~6:45pm — pacing + yelling; trigger: transition to bath; duration: 18 min; helped: pause demand + warm washcloth plan.
+
+Safety:
+• No falls. One near-miss wandering attempt (stayed in sight).
+
+Questions for clinician:
+• Best strategies/med review for evening agitation?
+• Any side effects to watch for given increased sleepiness?
+• Guidance on structured routine for bathing without escalation?
+        </pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section id="privacy" style="background: rgba(11,11,15,.02);">
+    <div class="wrap">
+      <h2 class="section-title">Privacy-forward by design.</h2>
+      <p class="section-sub">
+        CLARA can work with minimal information. Logging and memory are optional, and should always be easy to review and delete.
+      </p>
+
+      <div class="feature-grid">
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Optional</span>
+          <h3>Memory is opt‑in.</h3>
+          <p>You choose what CLARA remembers (calming cues, triggers, routines).</p>
+        </div>
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Control</span>
+          <h3>Editable logs.</h3>
+          <p>Observations are written in plain language and can be corrected or removed.</p>
+        </div>
+        <div class="card small">
+          <span class="tag"><span class="dot"></span> Minimal</span>
+          <h3>No clutter.</h3>
+          <p>Designed to reduce cognitive load — especially during hard moments.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <h2 class="section-title">Questions, answered calmly.</h2>
+      <p class="section-sub">Short, clear answers — with safety guardrails when it matters.</p>
+
+      <div class="faq">
+        <details>
+          <summary>Is CLARA medical advice?</summary>
+          <p>No. CLARA provides caregiving communication strategies, planning help, and ways to summarize observations for a clinician. For dosing or urgent symptoms, CLARA will encourage contacting a pharmacist/clinician or emergency services as appropriate.</p>
+        </details>
+        <details>
+          <summary>What does “script-first” mean?</summary>
+          <p>If Eleanor is in a stressful moment, CLARA starts with what to do and what to say — then offers deeper explanation only if needed.</p>
+        </details>
+        <details>
+          <summary>Can CLARA help with wandering or safety emergencies?</summary>
+          <p>Yes — CLARA prioritizes immediate safety steps and will recommend calling local emergency services when there’s danger or someone is missing.</p>
+        </details>
+        <details>
+          <summary>Can I export a Dr Summary?</summary>
+          <p>Yes. CLARA can generate a copy/paste summary from recent observations (e.g., “last 2 weeks”) that you can share with a clinician.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta" style="padding-bottom: 76px;">
+    <div class="wrap">
+      <div class="card" style="padding: 26px; background: rgba(255,255,255,.78);">
+        <span class="tag"><span class="dot"></span> Early access</span>
+        <h2 class="section-title" style="margin-bottom: 10px;">Bring calm back to the hardest moments.</h2>
+        <p class="section-sub" style="margin-bottom: 18px;">
+          If you’re building CLARA, this page is a starter. If you’re sharing CLARA, replace this CTA with your waitlist form.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="#" onclick="alert('Hook this button to your waitlist form or signup flow.'); return false;">Join the waitlist</a>
+          <a class="btn" href="#how">See the workflow</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <b style="color: rgba(11,11,15,.72);">CLARA</b><br/>
+          <span>Minimal, calming Alzheimer’s caregiving support — powered by an LLM.</span><br/><br/>
+          <span style="color: rgba(11,11,15,.46);">
+            © <span id="year"></span> CLARA. All rights reserved.
+          </span>
+        </div>
+        <div class="footer-links">
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">Support</a>
+          <a href="#cta">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
